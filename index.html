@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScanMend · fix rough document photos in the browser</title>
+<meta name="description" content="ScanMend diagnoses blur, contrast loss, noise and skew from a thumbnail, applies targeted corrections, OCRs the result and exports a searchable PDF. Everything runs in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./">ScanMend</a>
+  <nav><a href="./app/">Open the app</a><a href="https://github.com/mjanthony819/scanmend">Source</a></nav>
+</header>
+<main>
+  <section class="intro">
+    <p class="eyebrow">Document repair in the browser</p>
+    <h1>Rough photos of documents,<br>mended before you read them.</h1>
+    <p class="lede">A small multi-head CNN looks at a thumbnail of your photo, names what is wrong with it, and ScanMend applies the correction that fits. The document never leaves the page.</p>
+    <p class="cta"><a class="btn" href="./app/">Open ScanMend</a><span class="cta-note">Needs internet on first load for the OCR and PDF libraries.</span></p>
+  </section>
+
+  <section class="steps">
+    <h2>What happens to a photo</h2>
+    <ol>
+      <li><span class="n">1</span><div><strong>Diagnose.</strong> The model reads a 160×160 greyscale thumbnail and estimates blur, contrast loss, noise and skew.</div></li>
+      <li><span class="n">2</span><div><strong>Correct.</strong> Model-driven unsharp masking and contrast boost, applied in proportion to what it found. Deskew and denoise stay manual, because the model is not trustworthy enough on either.</div></li>
+      <li><span class="n">3</span><div><strong>Compare.</strong> Before and after side by side, at the same scale.</div></li>
+      <li><span class="n">4</span><div><strong>Read and keep.</strong> Tesseract OCR runs on the corrected image; low-confidence words are flagged; the export is a searchable PDF with the corrected image and an invisible text layer.</div></li>
+    </ol>
+  </section>
+
+  <section class="model">
+    <h2>The model</h2>
+    <p>Four convolution blocks (24/48/96/128 filters) feed a global average pool and two heads: one for blur, contrast loss and noise severity, one for skew. It was trained on 4,800 synthetic degraded documents built from 96 fonts, with fonts and layouts held out for evaluation, and exported to TensorFlow.js so it runs on the CPU in the tab.</p>
+    <table>
+      <thead><tr><th>Signal</th><th>MAE</th><th>Presence detection</th></tr></thead>
+      <tbody>
+        <tr><td>Blur</td><td>0.140</td><td>78.8%</td></tr>
+        <tr><td>Contrast loss</td><td>0.141</td><td>80.3%</td></tr>
+        <tr><td>Noise</td><td>0.260</td><td>54.7%</td></tr>
+        <tr><td>Skew</td><td>0.28°</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p class="fine">600 held-out synthetic images, held-out fonts. Detection threshold 0.15.</p>
+    <h3>Does the correction help?</h3>
+    <p>Word error rate of OCR on 40 unseen documents with known text: 0.505 on the degraded image, 0.412 after model-driven correction, 0.549 with a fixed autocontrast-and-sharpen baseline. Correction beat doing nothing on average and lost to it in about a fifth of cases, mostly mild degradations where sharpening overshoots.</p>
+  </section>
+
+  <section class="limits">
+    <h2>What it gets wrong</h2>
+    <ul>
+      <li>The noise head is near chance (54.7%). Noise is applied at four times the resolution and mostly averages away in the thumbnail, so denoise is manual and off by default.</li>
+      <li>Skew estimation failed validation on real photos, so deskew is manual. The estimate is shown for reference only.</li>
+      <li>Everything was evaluated on synthetic degradations. On real phone photos the sharpen and contrast controls are visibility aids, not verified restorations.</li>
+      <li>OCR quality follows the source image. Low-confidence words are reported in the interface rather than hidden.</li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <p>Everything runs client-side: TensorFlow.js, Tesseract.js and jsPDF in the browser. Your document is never uploaded. Trained and evaluated for this project; source and training scripts are in the repository.</p>
+</footer>
+</body>
+</html>
